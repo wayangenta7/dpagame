@@ -162,3 +162,61 @@ bool running = true;
                 birdY = std::max(1.0, std::min(birdY, (double)(H - 2)));
             }
         }
+ // ---- Render ----
+        erase();
+        getmaxyx(stdscr, H, W);
+
+        // border
+        attron(COLOR_PAIR(C_SKY));
+        box(stdscr, 0, 0);
+        attroff(COLOR_PAIR(C_SKY));
+
+        // pipa
+        attron(COLOR_PAIR(C_PIPE));
+        for (const auto &p : pipes) {
+            for (int c = 0; c < PIPE_W; c++) {
+                int x = p.x + c;
+                if (x < 1 || x > W - 2) continue;
+                for (int y = 1; y <= H - 2; y++) {
+                    if (y >= p.gapTop && y < p.gapTop + PIPE_GAP) continue;
+                    bool cap = (y == p.gapTop - 1 || y == p.gapTop + PIPE_GAP);
+                    mvaddch(y, x, cap ? '=' : '#');
+                }
+            }
+        }
+        attroff(COLOR_PAIR(C_PIPE));
+
+        // burung
+        int by = (int)std::lround(birdY);
+        by = std::max(1, std::min(by, H - 2));
+        attron(COLOR_PAIR(state == GAME_OVER ? C_BAD : C_BIRD) | A_BOLD);
+        mvaddstr(by, BIRD_X - 1, state == GAME_OVER ? "x>" : "@>");
+        attroff(COLOR_PAIR(state == GAME_OVER ? C_BAD : C_BIRD) | A_BOLD);
+
+        // HUD
+        std::string hud = " Skor: " + std::to_string(score) + "   Rekor: " + std::to_string(highScore) + " ";
+        attron(COLOR_PAIR(C_TEXT) | A_BOLD);
+        mvaddstr(0, 2, hud.c_str());
+        attroff(COLOR_PAIR(C_TEXT) | A_BOLD);
+        mvaddstr(H - 1, 2, " SPASI: lompat | P: pause | Q: keluar ");
+
+        // overlay
+        if (state == START) {
+            centerText(H / 2 - 4, W, "=== FLAPPY BIRD ===", C_TEXT, A_BOLD);
+            centerText(H / 2 - 2, W, "Tekan SPASI untuk mulai", C_SKY);
+        } else if (state == PAUSED) {
+            centerText(H / 2 - 4, W, "== PAUSE ==", C_TEXT, A_BOLD);
+            centerText(H / 2 - 2, W, "Tekan P untuk lanjut", C_SKY);
+        } else if (state == GAME_OVER) {
+            centerText(H / 2 - 4, W, "*** GAME OVER ***", C_BAD, A_BOLD);
+            centerText(H / 2 - 2, W, "Skor: " + std::to_string(score), C_TEXT);
+            centerText(H / 2 - 1, W, "Rekor: " + std::to_string(highScore), C_TEXT);
+            centerText(H / 2 + 1, W, "R / SPASI = main lagi, Q = keluar", C_SKY);
+        }
+
+        refresh();
+    }
+
+    endwin();
+    return 0;
+}
